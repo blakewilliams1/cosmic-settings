@@ -57,6 +57,7 @@ indexmap = "2.14.2"
 itertools = "0.15.0"
 itoa = "1.0.19"
 libcosmic.workspace = true
+libfprint-rs = "0.3.1"
 iced_winit.workspace = true
 locale1-zbus = { git = "https://github.com/pop-os/dbus-settings-bindings", optional = true }
 pop-system-updater-zbus = { git = "https://github.com/pop-os/system-updater", optional = true }

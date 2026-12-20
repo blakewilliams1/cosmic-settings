@@ -1,6 +1,8 @@
 // Copyright 2024 System76 <info@system76.com>
 // SPDX-License-Identifier: GPL-3.0-only
 
+pub mod fingerprint_client;
+pub mod fingerprint_ui;
 mod getent;
 
 use crate::pages;
@@ -65,6 +67,7 @@ pub struct Page {
     on_enter_handle: Option<cosmic::iced::task::Handle>,
     current_user_id: u64,
     entity: page::Entity,
+    fingerprint_page: Option<page::Entity>,
     users: Vec<User>,
     selected_user_idx: Option<usize>,
     dialog: Option<Dialog>,
@@ -73,6 +76,7 @@ pub struct Page {
     password_confirm_label: String,
     username_label: String,
     fullname_label: String,
+    has_fingerprint_reader: bool,
     password_hidden: bool,
     password_confirm_hidden: bool,
     has_multiple_admin_accounts: bool,
@@ -80,10 +84,20 @@ pub struct Page {
 
 impl Default for Page {
     fn default() -> Self {
+        // let context = FpContext::new();
+        // let mut devices = context.devices();
+        // let fingerprint_reader: Option<FpDevice> = if devices.len() > 0 {
+        //     Some(devices.remove(0))
+        // } else {
+        //     eprintln!("no fingerprint readers!");
+        //     None
+        // };
+
         Self {
             on_enter_handle: None,
             current_user_id: 0,
             entity: page::Entity::default(),
+            fingerprint_page: None,
             users: Vec::default(),
             selected_user_idx: None,
             dialog: None,
@@ -92,6 +106,7 @@ impl Default for Page {
             password_confirm_label: crate::fl!("password-confirm"),
             username_label: crate::fl!("username"),
             fullname_label: crate::fl!("full-name"),
+            has_fingerprint_reader: true,
             password_hidden: true,
             password_confirm_hidden: true,
             has_multiple_admin_accounts: false,
@@ -109,6 +124,7 @@ pub enum Message {
     LoadPage(u64, Vec<User>),
     NewUser(String, String, String, bool),
     None,
+    OpenFingerprintsPage(User),
     SelectProfileImage(u64),
     SelectedProfileImage(u64, Arc<Result<Url, file_chooser::Error>>),
     SelectUser(usize),
@@ -193,7 +209,7 @@ impl page::Page<crate::pages::Message> for Page {
         &self,
         sections: &mut SlotMap<section::Entity, Section<crate::pages::Message>>,
     ) -> Option<page::Content> {
-        Some(vec![sections.insert(user_list())])
+        Some(vec![sections.insert(user_list(self))])
     }
 
     fn info(&self) -> page::Info {
@@ -443,6 +459,7 @@ impl Page {
                 continue;
             };
 
+            // TODO ASDFASDF: This is where the user structs are created for the UI
             users.push(User {
                 id: user.uid,
                 profile_icon: user_proxy
@@ -470,6 +487,16 @@ impl Page {
     pub fn update(&mut self, message: Message) -> cosmic::Task<crate::app::Message> {
         match message {
             Message::None => (),
+
+            Message::OpenFingerprintsPage(user) => {
+                if self.fingerprint_page.is_some() {
+                    return cosmic::task::message(crate::app::Message::PageMessage(
+                        crate::pages::Message::FingerprintReader(
+                            fingerprint_ui::Message::SetUsername(user.username),
+                        ),
+                    ));
+                }
+            }
 
             Message::ChangedAccountType(uid, is_admin) => {
                 for user in &mut self.users {
@@ -794,9 +821,27 @@ impl Page {
     }
 }
 
-impl page::AutoBind<crate::pages::Message> for Page {}
+impl page::AutoBind<crate::pages::Message> for Page {
+    fn sub_pages(
+        mut page: page::Insert<crate::pages::Message>,
+    ) -> page::Insert<crate::pages::Message> {
+        let has_fingerprint_reader = page
+            .model
+            .page::<Page>()
+            .is_some_and(|p| p.has_fingerprint_reader);
 
-fn user_list() -> Section<crate::pages::Message> {
+        if has_fingerprint_reader {
+            let fingerprint_page = page.sub_page_with_id::<fingerprint_ui::Page>();
+            if let Some(model) = page.model.page_mut::<Page>() {
+                model.fingerprint_page = Some(fingerprint_page);
+            }
+        }
+
+        page
+    }
+}
+
+fn user_list(page: &Page) -> Section<crate::pages::Message> {
     crate::slab!(descriptions {
         user_type_standard = fl!("users", "standard");
         user_type_admin = fl!("users", "admin");
@@ -894,6 +939,14 @@ fn user_list() -> Section<crate::pages::Message> {
                             .add(settings::item(&page.fullname_label, fullname))
                             .add(settings::item(&page.username_label, username))
                             .add(settings::item(&page.password_label, password));
+
+                        if page.has_fingerprint_reader {
+                            let fingerprint_button =
+                                widget::button::standard(fl!("fingerprints", "set-fingerprints"))
+                                    .on_press(Message::OpenFingerprintsPage(user.clone()))
+                                    .apply(Element::from);
+                            user_list = user_list.add(fingerprint_button);
+                        }
 
                         if page.has_multiple_admin_accounts || !user.is_admin {
                             user_list = user_list.add(settings::item_row(vec![

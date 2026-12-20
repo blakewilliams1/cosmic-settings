@@ -101,6 +101,8 @@ pub enum Message {
     Updates(system::os_updates::Message),
     #[cfg(feature = "page-users")]
     User(system::users::Message),
+    #[cfg(feature = "page-users")]
+    FingerprintReader(system::users::fingerprint_ui::Message),
     #[cfg(feature = "page-input")]
     SystemShortcuts(input::keyboard::shortcuts::ShortcutMessage),
     #[cfg(feature = "page-input")]

@@ -658,6 +658,14 @@ impl cosmic::Application for SettingsApp {
                     }
                 }
 
+                #[cfg(feature = "page-users")]
+                crate::pages::Message::FingerprintReader(message) => {
+                    if let Some(page) = self.pages.page_mut::<system::users::fingerprint_ui::Page>()
+                    {
+                        return page.update(message).map(Into::into);
+                    }
+                }
+
                 #[cfg(feature = "page-input")]
                 crate::pages::Message::SystemShortcuts(message) => {
                     if let Some(page) = self

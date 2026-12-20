@@ -1144,6 +1144,14 @@ invalid-username = Invalid username
 password-mismatch = Password and confirmation must match
 save = Save
 
+## System: Fingerprints
+
+fingerprints = Fingerprints
+    .no-fprint-reader-detected = No fingerprint reader detected
+    .set-fingerprints = Set fingerprints
+    .left-thumb = Left thumb
+    .right-thumb = Right thumb
+
 ## System: Updates
 
 frequency-daily = Daily
